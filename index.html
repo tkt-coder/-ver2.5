@@ -1,0 +1,2361 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>部室スマートロック管理AI「M.U.S.I.C.」System v3.3（プラン3：UI全体ハッキング型）</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter, Noto Sans JP, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    /* ==========================================================================
+       テーマカラー変数（Stage 1〜7の進行に合わせて静かに・あるいは急激に変質）
+       ========================================================================== */
+    :root {
+      --bg-outer: #020617;
+      --bg-app: #070f1e;
+      --bg-header: rgba(9, 18, 35, 0.96);
+      --bg-ai-bubble: #0e1c34;
+      --border-ai-bubble: rgba(56, 189, 248, 0.30);
+      --bg-user-bubble: #0284c7;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.32);
+      --text-main: #f1f5f9;
+      --input-bg: #0c182e;
+      --scanline-opacity: 0.04;
+    }
+
+    /* Stage 3: Amber Warning */
+    body.theme-warning {
+      --bg-outer: #140a02;
+      --bg-app: #1a0f05;
+      --bg-header: rgba(32, 18, 6, 0.96);
+      --bg-ai-bubble: #281708;
+      --border-ai-bubble: rgba(245, 158, 11, 0.48);
+      --bg-user-bubble: #d97706;
+      --accent: #f59e0b;
+      --accent-glow: rgba(245, 158, 11, 0.42);
+      --input-bg: #211307;
+      --scanline-opacity: 0.07;
+    }
+
+    /* Stage 4: Amber-Red Glitch */
+    body.theme-glitch {
+      --bg-outer: #180607;
+      --bg-app: #21090c;
+      --bg-header: rgba(40, 11, 15, 0.96);
+      --bg-ai-bubble: #310e14;
+      --border-ai-bubble: rgba(251, 113, 133, 0.52);
+      --bg-user-bubble: #e11d48;
+      --accent: #fb7185;
+      --accent-glow: rgba(244, 63, 94, 0.45);
+      --input-bg: #270b10;
+      --scanline-opacity: 0.11;
+    }
+
+    /* Stage 5: Crimson Danger */
+    body.theme-danger {
+      --bg-outer: #170206;
+      --bg-app: #20040b;
+      --bg-header: rgba(42, 6, 14, 0.97);
+      --bg-ai-bubble: #330813;
+      --border-ai-bubble: rgba(244, 63, 94, 0.62);
+      --bg-user-bubble: #be123c;
+      --accent: #f43f5e;
+      --accent-glow: rgba(244, 63, 94, 0.52);
+      --input-bg: #28060e;
+      --scanline-opacity: 0.15;
+    }
+
+    /* Stage 6〜7: Critical Red Lockdown */
+    body.theme-critical {
+      --bg-outer: #0c0002;
+      --bg-app: #140104;
+      --bg-header: rgba(34, 3, 8, 0.98);
+      --bg-ai-bubble: #29040a;
+      --border-ai-bubble: rgba(220, 38, 38, 0.82);
+      --bg-user-bubble: #991b1b;
+      --accent: #ef4444;
+      --accent-glow: rgba(220, 38, 38, 0.68);
+      --input-bg: #1a0206;
+      --scanline-opacity: 0.22;
+    }
+
+    /* True Clear: Terminated / Unlocked */
+    body.theme-unlocked {
+      --bg-outer: #02130d;
+      --bg-app: #061f16;
+      --bg-header: rgba(6, 36, 25, 0.96);
+      --bg-ai-bubble: #0a3324;
+      --border-ai-bubble: rgba(52, 211, 153, 0.55);
+      --bg-user-bubble: #059669;
+      --accent: #34d399;
+      --accent-glow: rgba(52, 211, 153, 0.45);
+      --input-bg: #08291d;
+      --scanline-opacity: 0.03;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: var(--bg-outer);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      transition: background-color 0.5s ease;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* モバイルファースト端末フレーム */
+    #app-shell {
+      background-color: var(--bg-app);
+      height: 100dvh;
+      position: relative;
+      transition: background-color 0.5s ease, box-shadow 0.5s ease, border-color 0.5s ease;
+      box-shadow: 0 0 46px rgba(0, 0, 0, 0.9), 0 0 28px var(--accent-glow);
+    }
+
+    @media (min-width: 640px) {
+      #app-shell {
+        height: min(94dvh, 860px);
+        border: 1px solid var(--border-ai-bubble);
+      }
+    }
+
+    /* CRTスキャンライン */
+    .scanlines::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.34) 3px,
+        rgba(0, 0, 0, 0.34) 4px
+      );
+      opacity: var(--scanline-opacity);
+      pointer-events: none;
+      z-index: 25;
+      transition: opacity 0.5s ease;
+    }
+
+    /* 危険・ロックダウン時の赤い周辺ビネット */
+    .alert-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+
+    body.theme-danger .alert-vignette {
+      opacity: 0.65;
+      box-shadow: inset 0 0 54px rgba(244, 63, 94, 0.38);
+    }
+
+    body.theme-critical .alert-vignette {
+      opacity: 1;
+      animation: pulseVignette 1.35s ease-in-out infinite;
+    }
+
+    @keyframes pulseVignette {
+      0%, 100% { box-shadow: inset 0 0 46px rgba(220, 38, 38, 0.42); }
+      50% { box-shadow: inset 0 0 112px rgba(220, 38, 38, 0.88); }
+    }
+
+    #chat-container::-webkit-scrollbar { width: 5px; }
+    #chat-container::-webkit-scrollbar-track { background: transparent; }
+    #chat-container::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.26);
+      border-radius: 9999px;
+    }
+
+    /* ==========================================================================
+       アニメーション（メッセージ、グリッチ、フラッシュ、CRTシャットダウン）
+       ========================================================================== */
+    @keyframes msgPop {
+      0% { opacity: 0; transform: translateY(8px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-msg { animation: msgPop 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes glitchLight {
+      0% { transform: translate(0, 0); filter: none; }
+      25% { transform: translate(-3px, 1px); filter: hue-rotate(24deg) brightness(1.18); }
+      55% { transform: translate(3px, -2px); filter: contrast(1.4); }
+      80% { transform: translate(-2px, 1px); filter: hue-rotate(-24deg); }
+      100% { transform: translate(0, 0); filter: none; }
+    }
+    .glitch-light { animation: glitchLight 0.38s steps(2, end); }
+
+    @keyframes glitchHeavy {
+      0% { transform: translate(0, 0) skew(0deg); filter: none; }
+      12% { transform: translate(-10px, 4px) skew(-3deg); filter: hue-rotate(90deg) contrast(2.2) saturate(2.4); }
+      28% { transform: translate(9px, -5px) skew(3.5deg); filter: invert(0.2) brightness(1.35); }
+      44% { transform: translate(-8px, -2px) skew(-2deg); filter: hue-rotate(-70deg) contrast(1.9); }
+      62% { transform: translate(7px, 4px) skew(2deg); filter: brightness(0.68) contrast(2.3); }
+      80% { transform: translate(-4px, 2px) skew(-1deg); filter: hue-rotate(45deg); }
+      100% { transform: translate(0, 0) skew(0deg); filter: none; }
+    }
+    .glitch-heavy { animation: glitchHeavy 0.78s steps(2, end); }
+
+    @keyframes redFlashAnim {
+      0% { opacity: 0; }
+      16% { opacity: 0.92; }
+      40% { opacity: 0.22; }
+      66% { opacity: 0.76; }
+      100% { opacity: 0; }
+    }
+    .red-flash-active { animation: redFlashAnim 0.85s ease-out forwards; }
+
+    @keyframes dotFlashWhite {
+      0% { transform: scale(1); background-color: #ffffff; box-shadow: 0 0 14px #ffffff; }
+      50% { transform: scale(1.45); background-color: #ffffff; box-shadow: 0 0 18px #ffffff; }
+      100% { transform: scale(1); }
+    }
+    .dot-flash { animation: dotFlashWhite 0.28s ease-out; }
+
+    @keyframes typingBounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.35; }
+      30% { transform: translateY(-4px); opacity: 1; }
+    }
+    .typing-dot { animation: typingBounce 1.05s infinite ease-in-out; }
+    .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.30s; }
+
+    /* CRT電源断シャットダウンアニメーション（白い横線へ収縮→点へ消滅） */
+    @keyframes crtOffLine {
+      0% {
+        opacity: 1;
+        transform: scaleX(1) scaleY(1);
+        background: rgba(255, 255, 255, 0.92);
+      }
+      35% {
+        opacity: 1;
+        transform: scaleX(1.02) scaleY(0.012);
+        background: #ffffff;
+        box-shadow: 0 0 36px 10px rgba(255, 255, 255, 0.95);
+      }
+      72% {
+        opacity: 1;
+        transform: scaleX(0.015) scaleY(0.012);
+        background: #ffffff;
+        box-shadow: 0 0 28px 8px rgba(255, 255, 255, 0.9);
+      }
+      100% {
+        opacity: 0;
+        transform: scaleX(0) scaleY(0);
+        background: #ffffff;
+      }
+    }
+    .crt-beam-anim {
+      animation: crtOffLine 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 共通パネル配色 */
+    .ai-bubble {
+      background-color: var(--bg-ai-bubble);
+      border: 1px solid var(--border-ai-bubble);
+      transition: background-color 0.45s ease, border-color 0.45s ease;
+    }
+    .user-bubble {
+      background-color: var(--bg-user-bubble);
+      transition: background-color 0.45s ease;
+    }
+    .header-panel {
+      background-color: var(--bg-header);
+      border-bottom: 1px solid var(--border-ai-bubble);
+      transition: background-color 0.45s ease, border-color 0.45s ease;
+    }
+    .input-panel {
+      background-color: var(--bg-header);
+      border-top: 1px solid var(--border-ai-bubble);
+      transition: background-color 0.45s ease, border-color 0.45s ease;
+    }
+    .text-input-box {
+      background-color: var(--input-bg);
+      border: 1px solid var(--border-ai-bubble);
+      transition: border-color 0.25s ease, background-color 0.45s ease;
+    }
+    .text-input-box:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    /* ステルス機体名称レター（Stage 7以前も以後もボタンっぽく光らせない） */
+    .machine-char {
+      display: inline-block;
+      padding: 2px 1px;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: opacity 0.2s ease, color 0.2s ease, transform 0.12s ease;
+    }
+    .machine-char.extinguished {
+      opacity: 0.2;
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+      text-decoration-color: rgba(248, 113, 113, 0.85);
+    }
+
+    /* 送信ボタン：スマホ長押しでブラウザメニュー・選択が出ないよう完全ガード */
+    #send-btn {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+    }
+
+    /* ==========================================================================
+       Stage 2: 5×5 一筆書きパズル
+       ========================================================================== */
+    .stroke-board {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .stroke-cell {
+      position: relative;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .stroke-cell.cell-empty {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.5px solid rgba(56, 189, 248, 0.25);
+      color: rgba(148, 163, 184, 0.45);
+    }
+
+    .stroke-cell.cell-wall {
+      background-color: #090306;
+      border: 1.5px solid rgba(239, 68, 68, 0.65);
+      color: #ef4444;
+      cursor: not-allowed;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(239, 68, 68, 0.28) 0px,
+        rgba(239, 68, 68, 0.28) 4px,
+        transparent 4px,
+        transparent 9px
+      );
+    }
+
+    .stroke-cell.cell-visited {
+      background: rgba(14, 165, 233, 0.28);
+      border: 1.5px solid rgba(56, 189, 248, 0.85);
+      color: #e0f2fe;
+    }
+
+    .stroke-cell.cell-start {
+      background: rgba(2, 132, 199, 0.48);
+      border: 2px solid #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+    }
+
+    .stroke-cell.cell-head {
+      background: rgba(56, 189, 248, 0.58);
+      border: 2px solid #bae6fd;
+      color: #ffffff;
+      transform: scale(1.06);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.78);
+    }
+
+    .stroke-cell.cell-cleared {
+      background: rgba(16, 185, 129, 0.34);
+      border: 2px solid #34d399;
+      color: #ecfdf5;
+    }
+
+    /* ==========================================================================
+       Stage 5: 周波数チューナースライダー
+       ========================================================================== */
+    input[type="range"].freq-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, rgba(244, 63, 94, 0.38), rgba(56, 189, 248, 0.35));
+      outline: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    input[type="range"].freq-slider:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    input[type="range"].freq-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 3px solid #f43f5e;
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.7);
+      cursor: pointer;
+    }
+    input[type="range"].freq-slider.slider-locked::-webkit-slider-thumb {
+      border-color: #34d399;
+      box-shadow: 0 0 16px rgba(52, 211, 153, 0.85);
+    }
+    input[type="range"].freq-slider::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 3px solid #f43f5e;
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.7);
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body class="theme-normal min-h-screen flex items-center justify-center sm:p-4">
+
+  <!-- メイン端末シェル（max-w-md mx-auto, 100dvh, flex-col） -->
+  <div id="app-shell" class="scanlines w-full max-w-md mx-auto flex flex-col sm:rounded-3xl overflow-hidden">
+
+    <!-- ビネット＆崩壊赤フラッシュ -->
+    <div class="alert-vignette"></div>
+    <div id="red-flash-layer" class="pointer-events-none absolute inset-0 z-50 bg-red-600 opacity-0"></div>
+
+    <!-- ======================================================================
+         CRT電源断オーバーレイ（Lock 03 3秒長押し完了時に発動）
+         ====================================================================== -->
+    <div id="crt-shutdown-overlay" class="hidden absolute inset-0 z-50 bg-black flex items-center justify-center overflow-hidden">
+      <div id="crt-beam" class="w-full h-full"></div>
+    </div>
+
+    <!-- ======================================================================
+         スタート画面オーバーレイ（ミニマル・簡潔）
+         ====================================================================== -->
+    <div id="opening-overlay" class="absolute inset-0 z-40 flex flex-col items-center justify-between p-6 bg-slate-950/97 backdrop-blur-md text-center">
+      <div class="w-full flex items-center justify-between text-[11px] font-mono-tech text-sky-400/80 border-b border-sky-500/20 pb-3">
+        <span>M.U.S.I.C. // v3.3</span>
+        <span class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+          LOCKED
+        </span>
+      </div>
+
+      <div class="my-auto flex flex-col items-center">
+        <div class="w-20 h-20 mb-5 rounded-2xl bg-sky-500/15 border border-sky-400/50 flex items-center justify-center shadow-[0_0_28px_rgba(56,189,248,0.28)]">
+          <svg class="w-10 h-10 text-sky-300" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+
+        <p class="font-mono-tech text-[11px] tracking-[0.22em] text-sky-400 mb-1.5">SYSTEM v3.3</p>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white mb-4 leading-snug">
+          部室スマートロック管理AI<br>
+          <span class="text-sky-400 font-mono-tech">「M.U.S.I.C.」</span>
+        </h1>
+
+        <p class="px-4 py-3.5 rounded-2xl bg-slate-900/90 border border-sky-500/20 text-xs sm:text-sm leading-relaxed text-slate-300">
+          部室スマートロックが異常を検知し施錠された。<br>管理AI「M.U.S.I.C.」の認証を突破せよ。
+        </p>
+      </div>
+
+      <div class="w-full space-y-2.5 pt-4">
+        <button id="start-btn" type="button"
+          class="w-full py-3.5 px-6 rounded-2xl bg-sky-500 hover:bg-sky-400 active:scale-[0.98] text-slate-950 font-bold text-base shadow-[0_0_24px_rgba(56,189,248,0.4)] transition cursor-pointer">
+          認証開始
+        </button>
+        <button id="opening-skip-btn" type="button"
+          class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-fuchsia-400/40 text-fuchsia-200 font-bold text-xs transition active:scale-[0.98] cursor-pointer">
+          🧪大謎へスキップ（テスト用）
+        </button>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         偽クリアオーバーレイ（2.8秒表示 → 崩壊クラッシュ！）
+         ====================================================================== -->
+    <div id="fake-clear-overlay" class="hidden absolute inset-0 z-40 flex flex-col items-center justify-center p-6 bg-gradient-to-b from-emerald-950 via-emerald-900/95 to-slate-950 text-center overflow-hidden">
+      <svg id="crack-svg" class="hidden pointer-events-none absolute inset-0 w-full h-full z-20 opacity-95" viewBox="0 0 400 700" preserveAspectRatio="none">
+        <path d="M200 320 L120 200 L30 145 M200 320 L280 230 L378 110 M200 320 L142 438 L52 570 M200 320 L298 418 L388 550 M200 320 L220 110 L175 8 M200 320 L190 528 L236 692 M120 200 L168 145 M280 230 L315 292 M142 438 L214 476"
+          stroke="#fecaca" stroke-width="3.5" fill="none" stroke-linecap="round" />
+        <path d="M200 320 L120 200 L30 145 M200 320 L280 230 L378 110 M200 320 L142 438 L52 570 M200 320 L298 418 L388 550"
+          stroke="#ef4444" stroke-width="1.6" fill="none" stroke-linecap="round" />
+      </svg>
+
+      <div id="fake-clear-content" class="relative z-10 flex flex-col items-center">
+        <div class="w-20 h-20 mb-5 rounded-3xl bg-emerald-400/25 border-2 border-emerald-300 flex items-center justify-center shadow-[0_0_40px_rgba(52,211,153,0.65)]">
+          <svg class="w-11 h-11 text-emerald-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <p class="font-mono-tech text-xs tracking-[0.28em] text-emerald-300 font-bold mb-2">UNLOCKED</p>
+        <h2 class="text-3xl font-black text-white tracking-tight mb-2">脱出成功！</h2>
+        <p class="font-mono-tech text-xs text-emerald-200/90 mt-2">DOOR LOCK RELEASED</p>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         ヘッダー（ステルスUIギミック搭載：機体名称5文字 & 7つの進捗灯）
+         ====================================================================== -->
+    <header class="header-panel shrink-0 z-30 px-3.5 pt-3 pb-2 backdrop-blur-md">
+      <!-- 1段目：左＝M.U.S.I.C.（個別タップ可能文字）、右＝45:00タイマー・音・テストスキップ・リセット -->
+      <div class="flex items-center justify-between gap-2">
+        <!-- 機体名称：5文字を個別spanで配置（見た目上は完全な通常タイトルテキスト） -->
+        <div class="flex items-center gap-2 min-w-0">
+          <div id="machine-name" class="font-mono-tech font-extrabold text-base sm:text-lg tracking-wider text-white flex items-center select-none" aria-label="機体名称 M.U.S.I.C.">
+            <span class="machine-char" data-char="M">M</span><span class="text-slate-400 select-none">.</span><span class="machine-char" data-char="U">U</span><span class="text-slate-400 select-none">.</span><span class="machine-char" data-char="S">S</span><span class="text-slate-400 select-none">.</span><span class="machine-char" data-char="I">I</span><span class="text-slate-400 select-none">.</span><span class="machine-char" data-char="C">C</span><span class="text-slate-400 select-none">.</span>
+          </div>
+          <span class="font-mono-tech text-[10px] text-slate-400 hidden xs:inline">v3.3</span>
+        </div>
+
+        <!-- 右側コントロール群 -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- 45:00 カウントダウンタイマー -->
+          <span id="timer-wrap" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900/75 border border-white/10 font-mono-tech text-xs font-bold text-slate-200 tabular-nums">
+            <span id="timer-display">45:00</span>
+          </span>
+
+          <!-- サウンドON/OFF -->
+          <button id="sound-btn" type="button" title="サウンド" aria-label="サウンド"
+            class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-600/40 flex items-center justify-center text-slate-200 transition active:scale-95 cursor-pointer">
+            <svg id="icon-sound-on" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            <svg id="icon-sound-off" class="w-3.5 h-3.5 hidden text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+            </svg>
+          </button>
+
+          <!-- テスト用大謎スキップ -->
+          <button id="header-skip-btn" type="button" title="大謎テスト"
+            class="px-2 h-8 rounded-lg bg-fuchsia-600/20 hover:bg-fuchsia-500/35 border border-fuchsia-400/45 text-fuchsia-200 text-[10px] font-bold transition active:scale-95 cursor-pointer whitespace-nowrap">
+            🧪大謎へ
+          </button>
+
+          <!-- リセット -->
+          <button id="reset-btn" type="button" title="リセット" aria-label="リセット"
+            class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-600/40 flex items-center justify-center text-slate-300 transition active:scale-95 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2段目：7つの進捗灯（内部番号1〜7・画面上に数字は一切非表示・タップ領域広め） -->
+      <div class="mt-2 pt-1.5 border-t border-white/10 flex items-center justify-between gap-2">
+        <span id="status-label" class="font-mono-tech text-[10px] font-bold tracking-wider text-sky-300 truncate">
+          STAGE 01 // AUTH
+        </span>
+
+        <div id="progress-dots" class="flex items-center gap-0.5 shrink-0" role="group" aria-label="進捗灯">
+          <button type="button" class="progress-dot-btn p-2 -my-1 flex items-center justify-center rounded-full focus:outline-none" data-dot="1" aria-label="進捗灯1">
+            <span class="dot-core w-2.5 h-2.5 rounded-full bg-slate-700 border border-white/20 transition-all duration-200"></span>
+          </button>
+          <button type="button" class="progress-dot-btn p-2 -my-1 flex items-center justify-center rounded-full focus:outline-none" data-dot="2" aria-label="進捗灯2">
+            <span class="dot-core w-2.5 h-2.5 rounded-full bg-slate-700 border border-white/20 transition-all duration-200"></span>
+          </button>
+          <button type="button" class="progress-dot-btn p-2 -my-1 flex items-center justify-center rounded-full focus:outline-none" data-dot="3" aria-label="進捗灯3">
+            <span class="dot-core w-2.5 h-2.5 rounded-full bg-slate-700 border border-white/20 transition-all duration-200"></span>
+          </button>
+          <button type="button" class="progress-dot-btn p-2 -my-1 flex items-center justify-center rounded-full focus:outline-none" data-dot="4" aria-label="進捗灯4">
+            <span class="dot-core w-2.5 h-2.5 rounded-full bg-slate-700 border border-white/20 transition-all duration-200"></span>
+          </button>
+          <button type="button" class="progress-dot-btn p-2 -my-1 flex items-center justify-center rounded-full focus:outline-none" data-dot="5" aria-label="進捗灯5">
+            <span class="dot-core w-2.5 h-2.5 rounded-full bg-slate-700 border border-white/20 transition-all duration-200"></span>
+          </button>
+          <button type="button" class="progress-dot-btn p-2 -my-1 flex items-center justify-center rounded-full focus:outline-none" data-dot="6" aria-label="進捗灯6">
+            <span class="dot-core w-2.5 h-2.5 rounded-full bg-slate-700 border border-white/20 transition-all duration-200"></span>
+          </button>
+          <button type="button" class="progress-dot-btn p-2 -my-1 flex items-center justify-center rounded-full focus:outline-none" data-dot="7" aria-label="進捗灯7">
+            <span class="dot-core w-2.5 h-2.5 rounded-full bg-slate-700 border border-white/20 transition-all duration-200"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         チャット一覧エリア
+         ====================================================================== -->
+    <main id="chat-container" class="flex-1 overflow-y-auto px-3.5 py-4 space-y-3.5 scroll-smooth z-10">
+      <!-- JavaScriptで動的に生成 -->
+    </main>
+
+    <!-- ======================================================================
+         フッター（ヒントボタン完全廃止・送信機構はLock 03で3秒長押しに対応）
+         ====================================================================== -->
+    <footer class="input-panel shrink-0 z-30 px-3 py-3 backdrop-blur-md">
+      <!-- Stage 7での送信拒否フラッシュ表示 -->
+      <div id="reject-toast" class="hidden mb-1.5 text-center font-mono-tech text-[11px] font-bold text-red-400">
+        [REJECTED]
+      </div>
+
+      <form id="chat-form" class="flex items-center gap-2" autocomplete="off">
+        <input id="chat-input" type="text" placeholder="コマンドまたは回答を入力..." enterkeyhint="send"
+          class="text-input-box flex-1 h-12 px-4 rounded-2xl text-sm sm:text-base text-white placeholder-slate-500 disabled:text-red-400/70 disabled:font-mono-tech disabled:cursor-not-allowed" />
+
+        <!-- 送信ボタン（外周にLock 03長押しチャージ用SVGリングを内包・秒数数値は一切非表示） -->
+        <button id="send-btn" type="submit" aria-label="送信"
+          class="relative h-12 w-12 shrink-0 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white flex items-center justify-center shadow-lg transition cursor-pointer overflow-visible">
+          <!-- チャージリングSVG（通常時は非表示、Lock 03長押し中のみ赤く満ちる） -->
+          <svg id="hold-ring-svg" class="pointer-events-none absolute -inset-1.5 w-[calc(100%+12px)] h-[calc(100%+12px)] -rotate-90 opacity-0 transition-opacity duration-100" viewBox="0 0 60 60">
+            <rect x="3" y="3" width="54" height="54" rx="16" fill="none" stroke="rgba(239,68,68,0.25)" stroke-width="3.5" />
+            <rect id="hold-ring-progress" x="3" y="3" width="54" height="54" rx="16" fill="none" stroke="#ef4444" stroke-width="4" stroke-linecap="round" stroke-dasharray="200" stroke-dashoffset="200" />
+          </svg>
+          <svg class="w-5 h-5 translate-x-0.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+          </svg>
+        </button>
+      </form>
+    </footer>
+
+    <!-- ======================================================================
+         リセット確認モーダル（confirm代替）
+         ====================================================================== -->
+    <div id="reset-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+      <div class="w-full max-w-xs rounded-2xl bg-slate-900 border border-slate-700 p-5 shadow-2xl animate-msg">
+        <h3 class="text-base font-bold text-white mb-2">リセット確認</h3>
+        <p class="text-xs text-slate-300 leading-relaxed mb-5">
+          現在の進行状況とタイマーを初期化します。
+        </p>
+        <div class="flex items-center gap-2.5">
+          <button id="cancel-reset-btn" type="button"
+            class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition cursor-pointer">
+            キャンセル
+          </button>
+          <button id="confirm-reset-btn" type="button"
+            class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition cursor-pointer">
+            リセット
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         TRUE CLEAR（SYSTEM TERMINATED / 完全脱出成功！）画面
+         ====================================================================== -->
+    <div id="true-clear-overlay" class="hidden absolute inset-0 z-50 flex flex-col items-center justify-center p-6 bg-gradient-to-b from-slate-950 via-emerald-950/90 to-slate-950 text-center">
+      <div class="w-full max-w-xs rounded-3xl bg-slate-950/85 border border-emerald-400/60 p-6 shadow-[0_0_55px_rgba(52,211,153,0.35)] animate-msg">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-emerald-500/20 border border-emerald-400/70 flex items-center justify-center shadow-[0_0_25px_rgba(52,211,153,0.45)]">
+          <svg class="w-9 h-9 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+
+        <p class="font-mono-tech text-xs tracking-[0.24em] text-emerald-400 font-bold mb-1">SYSTEM TERMINATED</p>
+        <h2 class="text-2xl font-black text-white mb-5">完全脱出成功！</h2>
+
+        <div class="grid grid-cols-2 gap-2.5 mb-5">
+          <div class="p-3 rounded-2xl bg-slate-900/90 border border-emerald-500/25">
+            <p class="text-[10px] text-slate-400 font-mono-tech">ELAPSED</p>
+            <p id="result-elapsed" class="text-lg font-bold font-mono-tech text-emerald-300 mt-0.5 tabular-nums">00:00</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-900/90 border border-emerald-500/25">
+            <p class="text-[10px] text-slate-400 font-mono-tech">REMAINING</p>
+            <p id="result-remaining" class="text-lg font-bold font-mono-tech text-sky-300 mt-0.5 tabular-nums">45:00</p>
+          </div>
+        </div>
+
+        <button id="replay-btn" type="button"
+          class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition active:scale-[0.98] cursor-pointer">
+          最初からやり直す
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /#app-shell -->
+
+  <script>
+    /* ==========================================================================
+       ステージ定義（余分な装飾・例示・ヒント・逆順説明を完全排除したソリッド仕様）
+       ========================================================================== */
+    const GAME_DATA = {
+      timeLimitSeconds: 45 * 60,
+
+      // Stage 2の数学的検証済み22マス完全ハミルトン路（テストスキップ時の完了表示にも使用）
+      stage2SolutionPath: [
+        [0,0],[0,1],[1,1],[1,0],[2,0],[3,0],[4,0],[4,1],[3,1],[2,1],[2,2],
+        [1,2],[1,3],[0,3],[0,4],[1,4],[2,4],[3,4],[4,4],[4,3],[3,3],[3,2]
+      ],
+
+      stages: [
+        {
+          id: 1,
+          type: 'text',
+          statusLabel: 'STAGE 01 // AUTH',
+          theme: 'theme-normal',
+          prompt: '[第1認証]\nO T T F F S S E N ?\n「?」に入るアルファベット1文字を入力せよ。',
+          answers: ['T'],
+          clearMsg: '[第1認証：完了]'
+        },
+        {
+          id: 2,
+          type: 'stroke',
+          statusLabel: 'STAGE 02 // CIRCUIT',
+          theme: 'theme-normal',
+          prompt: '[第2認証]\n破損マスを避け、Sから全22マスを一筆書きで接続せよ。',
+          gridConfig: {
+            size: 5,
+            start: [0, 0],
+            walls: [[0, 2], [2, 3], [4, 2]]
+          },
+          clearMsg: '[第2認証：完了]'
+        },
+        {
+          id: 3,
+          type: 'text',
+          statusLabel: 'STAGE 03 // WARNING',
+          theme: 'theme-warning',
+          prompt:
+            '[第3認証]\n4枚のエースと1枚のジョーカーが横一列に並んでいる。\n' +
+            '1. クラブはハートの右隣\n' +
+            '2. ダイヤもジョーカーもスペードの隣ではない\n' +
+            '3. ダイヤもジョーカーもクラブの隣ではない\n' +
+            '4. ダイヤもスペードもハートの隣ではない\n' +
+            '左からの並びを、頭文字のカタカナ5文字で入力せよ。',
+          answers: ['ダジハクス'],
+          clearMsg: '[第3認証：完了]',
+          clearGlitch: 'light'
+        },
+        {
+          id: 4,
+          type: 'text',
+          statusLabel: 'STAGE 04 // ANOMALY',
+          theme: 'theme-glitch',
+          prompt: '[第4認証]\nシ♭ ミ ラ ド シ (in C)\nこの音階が表す言葉を入力せよ。',
+          answers: ['BEACH', 'ビーチ'],
+          clearMsg: '[第4認証：完了]',
+          clearGlitch: 'heavy'
+        },
+        {
+          id: 5,
+          type: 'tuner',
+          statusLabel: 'STAGE 05 // DANGER',
+          theme: 'theme-danger',
+          prompt:
+            '[第5認証]\nカサ ＝ 23\nバケツ ＝ 624\nマクラ ＝ 729\nヒミツ ＝ ？\n該当する周波数（MHz）に同調せよ。',
+          tunerConfig: {
+            min: 100,
+            max: 999,
+            initial: 440,
+            target: 674,
+            revealRadius: 5
+          },
+          clearMsg: '[第5認証：完了]',
+          clearGlitch: 'heavy'
+        },
+        {
+          id: 6,
+          type: 'reverse_auth',
+          statusLabel: 'FINAL // LOCKDOWN',
+          theme: 'theme-critical',
+          prompt: '[最終認証]\n施錠解除コマンド「OPEN」を入力せよ。',
+          targetReversed: 'OPEN' // 入力を逆転させて一致すれば通過（説明一切なし）
+        },
+        {
+          id: 7,
+          type: 'ui_hack',
+          statusLabel: 'CRITICAL // OVERRIDE',
+          theme: 'theme-critical',
+          prompt:
+            '[CRITICAL ERROR]\nチャット認証は無効化された。\n外部UIより以下を順に実行し、強制停止せよ。\n\n' +
+            '01. 機体名称：第1・第4認証の法則に該当する文字を消灯\n' +
+            '02. 進捗灯：第3認証の解を第5認証の法則で変換し入力\n' +
+            '03. 送信機構：第2認証の破損マス数（秒）だけ長押し'
+        }
+      ]
+    };
+
+    /* ==========================================================================
+       Web Audio API シンセ効果音エンジン（外部音源URL一切不使用）
+       ========================================================================== */
+    const SoundFX = {
+      ctx: null,
+      enabled: true,
+      chargeOsc: null,
+      chargeGain: null,
+      stepScale: [
+        261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88,
+        523.25, 587.33, 659.25, 698.46, 783.99, 880.00, 987.77,
+        1046.50, 1174.66, 1318.51, 1396.91, 1567.98, 1760.00, 1975.53, 2093.00
+      ],
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        } catch (e) {}
+      },
+
+      tone(freq, duration, type = 'sine', volume = 0.08, delay = 0) {
+        if (!this.enabled || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {}
+      },
+
+      noiseBurst(duration = 0.06, volume = 0.045, delay = 0) {
+        if (!this.enabled || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime + delay;
+          const bufferSize = Math.max(1, Math.floor(this.ctx.sampleRate * duration));
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+          const src = this.ctx.createBufferSource();
+          src.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 1100 + Math.random() * 1200;
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(volume, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start(now);
+        } catch (e) {}
+      },
+
+      playClick() {
+        this.tone(860, 0.045, 'sine', 0.05, 0);
+      },
+
+      playSend() {
+        this.tone(720, 0.055, 'sine', 0.05, 0);
+        this.tone(960, 0.065, 'sine', 0.04, 0.04);
+      },
+
+      playReceive() {
+        this.tone(520, 0.05, 'triangle', 0.04, 0);
+      },
+
+      playSuccess() {
+        this.tone(523.25, 0.12, 'triangle', 0.085, 0);
+        this.tone(659.25, 0.12, 'triangle', 0.085, 0.085);
+        this.tone(783.99, 0.22, 'triangle', 0.095, 0.17);
+      },
+
+      playLockUnlock() {
+        // 金属的な電子ロック解除チャイム
+        this.tone(698.46, 0.09, 'triangle', 0.09, 0);
+        this.tone(1046.50, 0.12, 'sine', 0.09, 0.08);
+        this.tone(1396.91, 0.26, 'sine', 0.09, 0.16);
+      },
+
+      playError() {
+        this.tone(195, 0.12, 'sawtooth', 0.065, 0);
+        this.tone(145, 0.17, 'sawtooth', 0.065, 0.11);
+      },
+
+      playStep(count) {
+        const idx = Math.min(Math.max(0, count - 1), this.stepScale.length - 1);
+        this.tone(this.stepScale[idx], 0.085, 'sine', 0.075, 0);
+      },
+
+      playUndo() {
+        this.tone(320, 0.06, 'triangle', 0.045, 0);
+        this.tone(245, 0.07, 'triangle', 0.04, 0.045);
+      },
+
+      playDotTap(dotNumber) {
+        const base = 380 + dotNumber * 68;
+        this.tone(base, 0.075, 'sine', 0.065, 0);
+      },
+
+      playTunerFeedback(diff, revealRadius) {
+        if (diff === 0) {
+          this.tone(523.25, 0.18, 'sine', 0.085, 0);
+          this.tone(659.25, 0.18, 'sine', 0.075, 0.05);
+          this.tone(1046.50, 0.30, 'sine', 0.085, 0.10);
+        } else if (diff <= revealRadius) {
+          this.tone(660 - diff * 34, 0.065, 'sine', 0.055, 0);
+          this.noiseBurst(0.03, 0.015);
+        } else {
+          this.noiseBurst(0.045, 0.038);
+        }
+      },
+
+      playGlitch(heavy = false) {
+        if (!this.enabled || !this.ctx) return;
+        const steps = heavy ? 8 : 4;
+        for (let i = 0; i < steps; i++) {
+          const freq = heavy ? (110 + Math.random() * 920) : (250 + Math.random() * 480);
+          this.tone(freq, 0.055, 'sawtooth', heavy ? 0.07 : 0.045, i * 0.05);
+        }
+        if (heavy) {
+          this.tone(880, 0.13, 'square', 0.045, 0.44);
+          this.tone(600, 0.18, 'square', 0.045, 0.59);
+        }
+      },
+
+      playFakeChime() {
+        const seq = [
+          { f: 523.25, d: 0.14, t: 0.00 },
+          { f: 659.25, d: 0.14, t: 0.11 },
+          { f: 783.99, d: 0.15, t: 0.22 },
+          { f: 1046.50, d: 0.42, t: 0.34 }
+        ];
+        seq.forEach(n => this.tone(n.f, n.d, 'triangle', 0.095, n.t));
+      },
+
+      playCrash() {
+        if (!this.enabled || !this.ctx) return;
+        this.noiseBurst(0.32, 0.13, 0);
+        this.noiseBurst(0.24, 0.10, 0.22);
+        this.tone(135, 0.36, 'sawtooth', 0.11, 0);
+        this.tone(84, 0.45, 'sawtooth', 0.11, 0.14);
+        this.tone(910, 0.15, 'square', 0.06, 0.40);
+        this.tone(500, 0.17, 'square', 0.06, 0.57);
+        this.tone(910, 0.15, 'square', 0.06, 0.76);
+      },
+
+      // Lock 03 長押しチャージ音（3秒かけて音程と音量が上昇）
+      startChargeHum() {
+        this.stopChargeHum();
+        if (!this.enabled || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(110, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 3.0);
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(320, now);
+          filter.frequency.exponentialRampToValueAtTime(2400, now + 3.0);
+
+          gain.gain.setValueAtTime(0.015, now);
+          gain.gain.linearRampToValueAtTime(0.095, now + 2.95);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+
+          this.chargeOsc = osc;
+          this.chargeGain = gain;
+        } catch (e) {}
+      },
+
+      stopChargeHum() {
+        try {
+          if (this.chargeGain && this.ctx) {
+            this.chargeGain.gain.cancelScheduledValues(this.ctx.currentTime);
+            this.chargeGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.02);
+          }
+          if (this.chargeOsc) {
+            this.chargeOsc.stop(this.ctx.currentTime + 0.06);
+          }
+        } catch (e) {}
+        this.chargeOsc = null;
+        this.chargeGain = null;
+      },
+
+      // CRT電源断ダウン音（急降下シンセ）
+      playPowerDown() {
+        this.stopChargeHum();
+        if (!this.enabled || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(980, now);
+          osc.frequency.exponentialRampToValueAtTime(38, now + 0.62);
+
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.66);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.7);
+          this.noiseBurst(0.10, 0.06, 0);
+        } catch (e) {}
+      }
+    };
+
+    /* ==========================================================================
+       文字列正規化ユーティリティ
+       ========================================================================== */
+    function toHalfWidth(str) {
+      return str.replace(/[！-～]/g, (s) => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+    }
+
+    function hiraToKata(str) {
+      return str.replace(/[\u3041-\u3096]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 0x60));
+    }
+
+    function normalizeAnswer(raw) {
+      let s = String(raw || '').trim();
+      s = toHalfWidth(s);
+      s = s.toUpperCase();
+      s = hiraToKata(s);
+      s = s.replace(/[\s　・→⇒＞>,、./|「」『』()（）\-－_]/g, '');
+      return s;
+    }
+
+    function reverseString(str) {
+      return Array.from(str).reverse().join('');
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* ==========================================================================
+       ゲーム状態 & DOM参照
+       ========================================================================== */
+    const state = {
+      started: false,
+      cleared: false,
+      stageIndex: 0, // 0..6 (Stage 1..7)
+      remainingSeconds: GAME_DATA.timeLimitSeconds,
+      elapsedSeconds: 0,
+      timerId: null,
+      isBusy: false,
+      tunerAnimFrameId: null,
+
+      // Stage 7（プラン3：外部UIハッキング）専用ステート
+      lockPhase: 0, // 0:未突入, 1:Lock01稼働中, 2:Lock02稼働中, 3:Lock03稼働中, 4:完了
+      machineLit: { M: true, U: true, S: true, I: true, C: true },
+      dotBuffer: [], // Lock 02用 5タップバッファ（内部番号1..7）
+      dotBusy: false,
+      lockMonitorRefs: null,
+
+      // Lock 03 長押しトラッキング
+      holdActive: false,
+      holdStartTime: 0,
+      holdRafId: null,
+      holdPointerId: null
+    };
+
+    const dom = {
+      body: document.body,
+      appShell: document.getElementById('app-shell'),
+      redFlashLayer: document.getElementById('red-flash-layer'),
+      crtShutdownOverlay: document.getElementById('crt-shutdown-overlay'),
+      crtBeam: document.getElementById('crt-beam'),
+      openingOverlay: document.getElementById('opening-overlay'),
+      startBtn: document.getElementById('start-btn'),
+      openingSkipBtn: document.getElementById('opening-skip-btn'),
+      headerSkipBtn: document.getElementById('header-skip-btn'),
+      fakeClearOverlay: document.getElementById('fake-clear-overlay'),
+      fakeClearContent: document.getElementById('fake-clear-content'),
+      crackSvg: document.getElementById('crack-svg'),
+      trueClearOverlay: document.getElementById('true-clear-overlay'),
+      resultElapsed: document.getElementById('result-elapsed'),
+      resultRemaining: document.getElementById('result-remaining'),
+      replayBtn: document.getElementById('replay-btn'),
+      machineChars: document.querySelectorAll('#machine-name .machine-char'),
+      statusLabel: document.getElementById('status-label'),
+      progressDotBtns: document.querySelectorAll('#progress-dots .progress-dot-btn'),
+      timerWrap: document.getElementById('timer-wrap'),
+      timerDisplay: document.getElementById('timer-display'),
+      soundBtn: document.getElementById('sound-btn'),
+      iconSoundOn: document.getElementById('icon-sound-on'),
+      iconSoundOff: document.getElementById('icon-sound-off'),
+      resetBtn: document.getElementById('reset-btn'),
+      resetModal: document.getElementById('reset-modal'),
+      cancelResetBtn: document.getElementById('cancel-reset-btn'),
+      confirmResetBtn: document.getElementById('confirm-reset-btn'),
+      chatContainer: document.getElementById('chat-container'),
+      chatForm: document.getElementById('chat-form'),
+      chatInput: document.getElementById('chat-input'),
+      sendBtn: document.getElementById('send-btn'),
+      holdRingSvg: document.getElementById('hold-ring-svg'),
+      holdRingProgress: document.getElementById('hold-ring-progress'),
+      rejectToast: document.getElementById('reject-toast')
+    };
+
+    /* ==========================================================================
+       UIユーティリティ・テーマ＆進捗灯更新
+       ========================================================================== */
+    function formatTime(sec) {
+      const c = Math.max(0, sec);
+      return `${String(Math.floor(c / 60)).padStart(2, '0')}:${String(c % 60).padStart(2, '0')}`;
+    }
+
+    function getTimestamp() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function scrollToBottom() {
+      requestAnimationFrame(() => {
+        dom.chatContainer.scrollTop = dom.chatContainer.scrollHeight;
+      });
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function triggerGlitch(mode = 'light') {
+      const cls = mode === 'heavy' ? 'glitch-heavy' : 'glitch-light';
+      dom.appShell.classList.remove('glitch-light', 'glitch-heavy');
+      void dom.appShell.offsetWidth;
+      dom.appShell.classList.add(cls);
+      SoundFX.playGlitch(mode === 'heavy');
+      setTimeout(() => dom.appShell.classList.remove(cls), 800);
+    }
+
+    function triggerRedFlash() {
+      dom.redFlashLayer.classList.remove('red-flash-active');
+      void dom.redFlashLayer.offsetWidth;
+      dom.redFlashLayer.classList.add('red-flash-active');
+      setTimeout(() => dom.redFlashLayer.classList.remove('red-flash-active'), 880);
+    }
+
+    function flashRejectToast() {
+      dom.rejectToast.classList.remove('hidden');
+      clearTimeout(flashRejectToast._tid);
+      flashRejectToast._tid = setTimeout(() => {
+        dom.rejectToast.classList.add('hidden');
+      }, 650);
+    }
+
+    function updateVisualState() {
+      const stage = GAME_DATA.stages[Math.min(state.stageIndex, GAME_DATA.stages.length - 1)];
+      dom.body.classList.remove('theme-normal', 'theme-warning', 'theme-glitch', 'theme-danger', 'theme-critical', 'theme-unlocked');
+
+      if (state.cleared) {
+        dom.body.classList.add('theme-unlocked');
+        dom.statusLabel.textContent = 'SYSTEM TERMINATED';
+        dom.statusLabel.className = 'font-mono-tech text-[10px] font-bold tracking-wider text-emerald-300 truncate';
+        updateProgressDots('emerald-all');
+        updateSendButtonStyle('emerald');
+        return;
+      }
+
+      dom.body.classList.add(stage.theme);
+      dom.statusLabel.textContent = stage.statusLabel;
+
+      if (stage.theme === 'theme-normal') {
+        dom.statusLabel.className = 'font-mono-tech text-[10px] font-bold tracking-wider text-sky-300 truncate';
+        updateProgressDots('sky');
+        updateSendButtonStyle('sky');
+      } else if (stage.theme === 'theme-warning') {
+        dom.statusLabel.className = 'font-mono-tech text-[10px] font-bold tracking-wider text-amber-300 truncate';
+        updateProgressDots('amber');
+        updateSendButtonStyle('amber');
+      } else if (stage.theme === 'theme-glitch' || stage.theme === 'theme-danger') {
+        dom.statusLabel.className = 'font-mono-tech text-[10px] font-bold tracking-wider text-rose-300 truncate';
+        updateProgressDots('rose');
+        updateSendButtonStyle('rose');
+      } else if (stage.theme === 'theme-critical') {
+        dom.statusLabel.className = 'font-mono-tech text-[10px] font-bold tracking-wider text-red-400 truncate animate-pulse';
+        updateProgressDots(state.lockPhase >= 3 ? 'emerald-pulse' : 'red');
+        updateSendButtonStyle('red');
+      }
+    }
+
+    function updateProgressDots(palette) {
+      dom.progressDotBtns.forEach((btn, idx) => {
+        const core = btn.querySelector('.dot-core');
+        if (palette === 'emerald-all' || palette === 'emerald-pulse') {
+          core.className = `dot-core w-2.5 h-2.5 rounded-full bg-emerald-400 border border-emerald-100 shadow-[0_0_8px_rgba(52,211,153,0.9)] transition-all duration-200 ${palette === 'emerald-pulse' ? 'animate-pulse' : ''}`;
+          return;
+        }
+
+        const colorMap = {
+          sky:   'bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.75)]',
+          amber: 'bg-amber-400 shadow-[0_0_6px_rgba(245,158,11,0.75)]',
+          rose:  'bg-rose-400 shadow-[0_0_6px_rgba(244,63,94,0.8)]',
+          red:   'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.85)]'
+        };
+        const litCls = colorMap[palette] || colorMap.sky;
+
+        if (idx < state.stageIndex) {
+          core.className = `dot-core w-2.5 h-2.5 rounded-full ${litCls} border border-white/25 transition-all duration-200`;
+        } else if (idx === state.stageIndex) {
+          core.className = `dot-core w-2.5 h-2.5 rounded-full ${litCls} ring-2 ring-white/50 animate-pulse transition-all duration-200`;
+        } else {
+          core.className = 'dot-core w-2.5 h-2.5 rounded-full bg-slate-700 border border-white/20 transition-all duration-200';
+        }
+      });
+    }
+
+    function updateSendButtonStyle(color) {
+      const map = {
+        sky:     'bg-sky-500 hover:bg-sky-400',
+        amber:   'bg-amber-500 hover:bg-amber-400',
+        rose:    'bg-rose-600 hover:bg-rose-500',
+        red:     'bg-red-700 hover:bg-red-600 border border-red-400/50',
+        emerald: 'bg-emerald-500'
+      };
+      dom.sendBtn.className = `relative h-12 w-12 shrink-0 rounded-2xl text-white flex items-center justify-center shadow-lg transition cursor-pointer overflow-visible ${map[color] || map.sky}`;
+    }
+
+    function updateMachineNameVisuals() {
+      dom.machineChars.forEach(span => {
+        const ch = span.dataset.char;
+        if (state.machineLit[ch]) {
+          span.classList.remove('extinguished');
+        } else {
+          span.classList.add('extinguished');
+        }
+      });
+    }
+
+    /* ==========================================================================
+       チャットバブル描画
+       ========================================================================== */
+    function appendAIMessage(text, options = {}) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'flex items-end gap-2 animate-msg';
+      const isCritical = options.critical || (state.stageIndex >= 5 && !state.cleared);
+      const formatted = escapeHtml(text).replace(/\n/g, '<br>');
+
+      wrapper.innerHTML = `
+        <div class="w-7 h-7 rounded-lg bg-slate-900 border border-white/15 flex items-center justify-center shrink-0 mb-1">
+          <span class="font-mono-tech text-[10px] font-bold ${isCritical ? 'text-red-400' : 'text-sky-300'}">AI</span>
+        </div>
+        <div class="max-w-[86%] flex flex-col items-start">
+          <div class="ai-bubble rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-sm leading-relaxed text-slate-100 shadow-md ${isCritical ? 'border-red-500/80' : ''}">
+            <div class="break-words">${formatted}</div>
+          </div>
+          <span class="text-[10px] text-slate-500 font-mono-tech mt-1 ml-1">${getTimestamp()}</span>
+        </div>
+      `;
+
+      dom.chatContainer.appendChild(wrapper);
+      if (!options.silent) SoundFX.playReceive();
+      if (!options.noScroll) scrollToBottom();
+      return wrapper;
+    }
+
+    function appendUserMessage(text, options = {}) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'flex justify-end animate-msg';
+      const formatted = escapeHtml(text).replace(/\n/g, '<br>');
+
+      wrapper.innerHTML = `
+        <div class="max-w-[80%] flex flex-col items-end">
+          <div class="user-bubble rounded-2xl rounded-br-sm px-3.5 py-2.5 text-sm leading-relaxed text-white shadow-md break-words">
+            ${formatted}
+          </div>
+          <span class="text-[10px] text-slate-500 font-mono-tech mt-1 mr-1">${getTimestamp()}</span>
+        </div>
+      `;
+
+      dom.chatContainer.appendChild(wrapper);
+      if (!options.noScroll) scrollToBottom();
+    }
+
+    let typingEl = null;
+    function showTyping() {
+      hideTyping();
+      typingEl = document.createElement('div');
+      typingEl.className = 'flex items-end gap-2 animate-msg';
+      typingEl.innerHTML = `
+        <div class="w-7 h-7 rounded-lg bg-slate-900 border border-white/15 flex items-center justify-center shrink-0">
+          <span class="font-mono-tech text-[10px] font-bold text-slate-400">AI</span>
+        </div>
+        <div class="ai-bubble rounded-2xl rounded-bl-sm px-4 py-3 flex items-center gap-1.5">
+          <span class="typing-dot w-2 h-2 rounded-full bg-slate-300"></span>
+          <span class="typing-dot w-2 h-2 rounded-full bg-slate-300"></span>
+          <span class="typing-dot w-2 h-2 rounded-full bg-slate-300"></span>
+        </div>
+      `;
+      dom.chatContainer.appendChild(typingEl);
+      scrollToBottom();
+    }
+
+    function hideTyping() {
+      if (typingEl && typingEl.parentNode) typingEl.parentNode.removeChild(typingEl);
+      typingEl = null;
+    }
+
+    async function aiSay(text, delayMs = 450, options = {}) {
+      showTyping();
+      await sleep(delayMs);
+      hideTyping();
+      return appendAIMessage(text, options);
+    }
+
+    /* ==========================================================================
+       Stage 2：5×5 一筆書きパズル（検証済み22マス・破損3マス：(0,2),(2,3),(4,2)）
+       ========================================================================== */
+    function mountStage2StrokeWidget(stage, preSolved = false) {
+      const { size, start, walls } = stage.gridConfig;
+      const wallSet = new Set(walls.map(([r, c]) => `${r},${c}`));
+      const totalValid = size * size - wallSet.size; // 22
+      const startKey = `${start[0]},${start[1]}`;
+
+      let path = preSolved
+        ? GAME_DATA.stage2SolutionPath.map(p => [...p])
+        : [[start[0], start[1]]];
+      let isDragging = false;
+      let solved = preSolved;
+
+      const card = document.createElement('div');
+      card.className = 'w-full rounded-2xl bg-slate-900/95 border border-sky-400/40 p-3.5 shadow-lg animate-msg';
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="font-mono-tech text-[10px] tracking-wider text-sky-400">CIRCUIT 5×5</span>
+          <span class="stroke-count font-mono-tech text-xs font-bold text-sky-300">${path.length} / ${totalValid}</span>
+        </div>
+
+        <div class="stroke-board relative w-full max-w-[300px] mx-auto aspect-square p-1.5 rounded-2xl bg-slate-950/90 border border-sky-500/30">
+          <svg class="absolute inset-1.5 w-[calc(100%-0.75rem)] h-[calc(100%-0.75rem)] pointer-events-none z-10" viewBox="0 0 500 500">
+            <polyline class="stroke-glow" fill="none" stroke="rgba(56,189,248,0.35)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" points=""></polyline>
+            <polyline class="stroke-line" fill="none" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" points=""></polyline>
+          </svg>
+          <div class="stroke-grid relative z-[5] grid grid-cols-5 grid-rows-5 gap-1.5 w-full h-full"></div>
+        </div>
+
+        <div class="flex justify-end mt-3">
+          <button type="button" class="stroke-reset-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/55 text-slate-200 text-xs font-bold transition active:scale-95 cursor-pointer">
+            やり直す
+          </button>
+        </div>
+      `;
+
+      const boardEl = card.querySelector('.stroke-board');
+      const gridEl = card.querySelector('.stroke-grid');
+      const countEl = card.querySelector('.stroke-count');
+      const resetBtn = card.querySelector('.stroke-reset-btn');
+      const lineEl = card.querySelector('.stroke-line');
+      const glowEl = card.querySelector('.stroke-glow');
+      const cellMap = new Map();
+
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const key = `${r},${c}`;
+          const cell = document.createElement('div');
+          cell.dataset.r = String(r);
+          cell.dataset.c = String(c);
+          cell.className = 'stroke-cell text-sm sm:text-base';
+          if (wallSet.has(key)) {
+            cell.classList.add('cell-wall');
+            cell.innerHTML = '<span class="text-base font-extrabold">×</span>';
+          } else {
+            cell.classList.add('cell-empty');
+          }
+          gridEl.appendChild(cell);
+          cellMap.set(key, cell);
+        }
+      }
+
+      function renderBoard() {
+        const visitedSet = new Set(path.map(([r, c]) => `${r},${c}`));
+        const head = path[path.length - 1];
+        const headKey = `${head[0]},${head[1]}`;
+
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const key = `${r},${c}`;
+            if (wallSet.has(key)) continue;
+            const cell = cellMap.get(key);
+            cell.classList.remove('cell-empty', 'cell-visited', 'cell-start', 'cell-head', 'cell-cleared');
+
+            if (solved) cell.classList.add('cell-cleared');
+            else if (key === headKey) cell.classList.add('cell-head');
+            else if (key === startKey) cell.classList.add('cell-start');
+            else if (visitedSet.has(key)) cell.classList.add('cell-visited');
+            else cell.classList.add('cell-empty');
+
+            if (key === startKey) {
+              cell.textContent = 'S';
+            } else if (key === headKey && !solved) {
+              cell.innerHTML = '<span class="w-3 h-3 rounded-full bg-white"></span>';
+            } else if (visitedSet.has(key)) {
+              cell.innerHTML = '<span class="w-2 h-2 rounded-full bg-sky-200/90"></span>';
+            } else {
+              cell.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-500/50"></span>';
+            }
+          }
+        }
+
+        const pts = path.map(([r, c]) => `${c * 100 + 50},${r * 100 + 50}`).join(' ');
+        lineEl.setAttribute('points', pts);
+        glowEl.setAttribute('points', pts);
+
+        if (solved) {
+          lineEl.setAttribute('stroke', '#34d399');
+          glowEl.setAttribute('stroke', 'rgba(52,211,153,0.45)');
+          countEl.textContent = `${totalValid} / ${totalValid}`;
+          countEl.className = 'stroke-count font-mono-tech text-xs font-bold text-emerald-300';
+          resetBtn.disabled = true;
+          resetBtn.classList.add('opacity-35', 'cursor-not-allowed');
+        } else {
+          countEl.textContent = `${path.length} / ${totalValid}`;
+        }
+      }
+
+      function tryVisitCell(r, c) {
+        if (solved || state.isBusy) return;
+        const key = `${r},${c}`;
+        if (wallSet.has(key)) return;
+
+        const head = path[path.length - 1];
+        if (head[0] === r && head[1] === c) return;
+
+        // 1つ前のマスへ戻る → 1手アンドゥ
+        if (path.length >= 2) {
+          const prev = path[path.length - 2];
+          if (prev[0] === r && prev[1] === c) {
+            path.pop();
+            SoundFX.playUndo();
+            renderBoard();
+            return;
+          }
+        }
+
+        if (Math.abs(head[0] - r) + Math.abs(head[1] - c) !== 1) return;
+        if (path.some(([pr, pc]) => pr === r && pc === c)) return;
+
+        path.push([r, c]);
+        SoundFX.playStep(path.length);
+        renderBoard();
+
+        if (path.length === totalValid) {
+          solved = true;
+          isDragging = false;
+          renderBoard();
+          completeInteractiveStage(stage);
+        }
+      }
+
+      function getCellFromPoint(clientX, clientY) {
+        const el = document.elementFromPoint(clientX, clientY);
+        if (!el) return null;
+        const cell = el.closest('.stroke-cell');
+        if (!cell || !gridEl.contains(cell)) return null;
+        return { r: Number(cell.dataset.r), c: Number(cell.dataset.c) };
+      }
+
+      if (!preSolved) {
+        boardEl.addEventListener('pointerdown', (e) => {
+          if (solved || state.isBusy) return;
+          SoundFX.init();
+          const target = getCellFromPoint(e.clientX, e.clientY);
+          if (!target) return;
+          const head = path[path.length - 1];
+          if (head[0] === target.r && head[1] === target.c) {
+            isDragging = true;
+          } else {
+            tryVisitCell(target.r, target.c);
+            isDragging = true;
+          }
+        });
+
+        boardEl.addEventListener('pointermove', (e) => {
+          if (!isDragging || solved || state.isBusy) return;
+          const target = getCellFromPoint(e.clientX, e.clientY);
+          if (!target) return;
+          tryVisitCell(target.r, target.c);
+        });
+
+        const endDrag = () => { isDragging = false; };
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
+
+        resetBtn.addEventListener('click', () => {
+          if (solved || state.isBusy) return;
+          SoundFX.init();
+          SoundFX.playUndo();
+          path = [[start[0], start[1]]];
+          renderBoard();
+        });
+      }
+
+      renderBoard();
+      dom.chatContainer.appendChild(card);
+      if (!preSolved) scrollToBottom();
+      return card;
+    }
+
+    /* ==========================================================================
+       Stage 5：周波数チューナー（Canvasオシロスコープ・ターゲット 674 MHz）
+       ========================================================================== */
+    function mountStage5TunerWidget(stage, preLocked = false) {
+      const cfg = stage.tunerConfig;
+      let currentFreq = preLocked ? cfg.target : cfg.initial;
+      let locked = preLocked;
+      let phase = 0;
+
+      if (state.tunerAnimFrameId) {
+        cancelAnimationFrame(state.tunerAnimFrameId);
+        state.tunerAnimFrameId = null;
+      }
+
+      const card = document.createElement('div');
+      card.className = 'w-full rounded-2xl bg-slate-950/95 border border-rose-500/55 p-3.5 shadow-lg animate-msg transition-all duration-300';
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between mb-2">
+          <span class="tuner-status font-mono-tech text-[11px] font-bold text-rose-400">SIGNAL: UNSTABLE</span>
+          <div class="tuner-freq-box px-2.5 py-1 rounded-xl bg-black border border-rose-500/45">
+            <span class="tuner-freq-val font-mono-tech text-xl font-bold text-rose-400 tabular-nums">${currentFreq}</span>
+            <span class="font-mono-tech text-[11px] text-slate-400 ml-0.5">MHz</span>
+          </div>
+        </div>
+
+        <div class="relative w-full h-24 rounded-xl bg-black border border-white/15 overflow-hidden mb-2.5">
+          <canvas class="tuner-canvas block w-full h-full"></canvas>
+        </div>
+
+        <div class="mb-2.5 px-0.5">
+          <input type="range" class="freq-slider" min="${cfg.min}" max="${cfg.max}" step="1" value="${currentFreq}" aria-label="周波数" />
+        </div>
+
+        <div class="grid grid-cols-4 gap-1.5 mb-2.5">
+          <button type="button" data-delta="-10" class="tuner-step-btn py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/50 font-mono-tech text-xs font-bold text-slate-200 active:scale-95 transition cursor-pointer">-10</button>
+          <button type="button" data-delta="-1" class="tuner-step-btn py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/50 font-mono-tech text-xs font-bold text-slate-200 active:scale-95 transition cursor-pointer">-1</button>
+          <button type="button" data-delta="1" class="tuner-step-btn py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/50 font-mono-tech text-xs font-bold text-slate-200 active:scale-95 transition cursor-pointer">+1</button>
+          <button type="button" data-delta="10" class="tuner-step-btn py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/50 font-mono-tech text-xs font-bold text-slate-200 active:scale-95 transition cursor-pointer">+10</button>
+        </div>
+
+        <button type="button" class="tuner-lock-btn w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs tracking-wider transition active:scale-[0.98] cursor-pointer">
+          同調
+        </button>
+        <p class="tuner-err font-mono-tech text-[11px] text-center text-rose-400 mt-1.5 min-h-[14px]"></p>
+      `;
+
+      const canvas = card.querySelector('.tuner-canvas');
+      const ctx = canvas.getContext('2d');
+      const statusEl = card.querySelector('.tuner-status');
+      const freqBoxEl = card.querySelector('.tuner-freq-box');
+      const freqValEl = card.querySelector('.tuner-freq-val');
+      const sliderEl = card.querySelector('.freq-slider');
+      const stepBtns = card.querySelectorAll('.tuner-step-btn');
+      const lockBtn = card.querySelector('.tuner-lock-btn');
+      const errEl = card.querySelector('.tuner-err');
+
+      function getClarity(freq) {
+        const diff = Math.abs(freq - cfg.target);
+        if (diff === 0) return 1.0;
+        if (diff > cfg.revealRadius) return 0.0;
+        return Math.max(0.18, 1 - diff / (cfg.revealRadius + 1));
+      }
+
+      function applyLockedAppearance() {
+        locked = true;
+        currentFreq = cfg.target;
+        sliderEl.value = String(cfg.target);
+        freqValEl.textContent = String(cfg.target);
+        sliderEl.disabled = true;
+        stepBtns.forEach(b => { b.disabled = true; b.classList.add('opacity-40', 'cursor-not-allowed'); });
+        lockBtn.disabled = true;
+        lockBtn.textContent = `LOCKED: ${cfg.target} MHz`;
+        lockBtn.className = 'tuner-lock-btn w-full py-2.5 rounded-xl bg-emerald-950/90 border border-emerald-400/60 text-emerald-300 font-mono-tech font-bold text-xs cursor-not-allowed';
+        card.className = 'w-full rounded-2xl bg-slate-950/95 border border-emerald-500/50 p-3.5 transition-all duration-300';
+        statusEl.textContent = `LOCKED: ${cfg.target} MHz`;
+        statusEl.className = 'tuner-status font-mono-tech text-[11px] font-bold text-emerald-300';
+        freqBoxEl.className = 'tuner-freq-box px-2.5 py-1 rounded-xl bg-black border border-emerald-500/50';
+        freqValEl.className = 'tuner-freq-val font-mono-tech text-xl font-bold text-emerald-300 tabular-nums';
+        sliderEl.classList.add('slider-locked');
+        errEl.textContent = '';
+      }
+
+      function setFrequency(val, playAudio = true) {
+        if (locked) return;
+        const clamped = Math.min(cfg.max, Math.max(cfg.min, Math.round(val)));
+        if (clamped === currentFreq && playAudio) return;
+        currentFreq = clamped;
+        sliderEl.value = String(currentFreq);
+        freqValEl.textContent = String(currentFreq);
+        errEl.textContent = '';
+
+        const diff = Math.abs(currentFreq - cfg.target);
+        const clarity = getClarity(currentFreq);
+        if (playAudio) {
+          SoundFX.init();
+          SoundFX.playTunerFeedback(diff, cfg.revealRadius);
+        }
+
+        if (diff === 0) {
+          freqValEl.className = 'tuner-freq-val font-mono-tech text-xl font-bold text-emerald-300 tabular-nums';
+          statusEl.textContent = 'SIGNAL: CLEAR';
+          statusEl.className = 'tuner-status font-mono-tech text-[11px] font-bold text-emerald-300';
+          sliderEl.classList.add('slider-locked');
+          lockBtn.className = 'tuner-lock-btn w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs tracking-wider transition active:scale-[0.98] cursor-pointer';
+        } else if (clarity > 0) {
+          freqValEl.className = 'tuner-freq-val font-mono-tech text-xl font-bold text-amber-300 tabular-nums';
+          statusEl.textContent = 'SIGNAL: LOCKING...';
+          statusEl.className = 'tuner-status font-mono-tech text-[11px] font-bold text-amber-300';
+          sliderEl.classList.remove('slider-locked');
+          lockBtn.className = 'tuner-lock-btn w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs tracking-wider transition active:scale-[0.98] cursor-pointer';
+        } else {
+          freqValEl.className = 'tuner-freq-val font-mono-tech text-xl font-bold text-rose-400 tabular-nums';
+          statusEl.textContent = 'SIGNAL: UNSTABLE';
+          statusEl.className = 'tuner-status font-mono-tech text-[11px] font-bold text-rose-400';
+          sliderEl.classList.remove('slider-locked');
+          lockBtn.className = 'tuner-lock-btn w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs tracking-wider transition active:scale-[0.98] cursor-pointer';
+        }
+      }
+
+      function syncCanvasSize() {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+            canvas.width = Math.floor(rect.width * dpr);
+            canvas.height = Math.floor(rect.height * dpr);
+          }
+        }
+      }
+
+      function drawScope() {
+        if (!document.body.contains(canvas)) {
+          state.tunerAnimFrameId = null;
+          return;
+        }
+        syncCanvasSize();
+        const w = canvas.width;
+        const h = canvas.height;
+        const midY = h / 2;
+        const isExact = (locked || currentFreq === cfg.target);
+        const clarity = getClarity(currentFreq);
+
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = isExact ? 'rgba(52, 211, 153, 0.16)' : 'rgba(244, 63, 94, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = 0; x < w; x += Math.max(20, w / 10)) {
+          ctx.moveTo(x, 0); ctx.lineTo(x, h);
+        }
+        ctx.moveTo(0, midY); ctx.lineTo(w, midY);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.lineWidth = Math.max(2, h * 0.026);
+        ctx.strokeStyle = isExact ? '#34d399' : (clarity > 0 ? '#fbbf24' : '#f43f5e');
+        ctx.shadowBlur = isExact ? 12 : 6;
+        ctx.shadowColor = ctx.strokeStyle;
+
+        const samples = 88;
+        for (let i = 0; i <= samples; i++) {
+          const x = (i / samples) * w;
+          const t = (i / samples) * Math.PI * 6 + phase;
+          let y = midY;
+          if (isExact) {
+            y = midY + Math.sin(t) * (h * 0.30);
+          } else if (clarity > 0) {
+            y = midY + Math.sin(t) * (h * 0.28) * clarity + (Math.random() - 0.5) * h * 0.62 * (1 - clarity);
+          } else {
+            y = midY + (Math.random() - 0.5) * (h * 0.78);
+          }
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        phase += isExact ? 0.12 : 0.24;
+        state.tunerAnimFrameId = requestAnimationFrame(drawScope);
+      }
+
+      if (!preLocked) {
+        let lastAudio = 0;
+        sliderEl.addEventListener('input', (e) => {
+          const now = Date.now();
+          const play = now - lastAudio > 55;
+          if (play) lastAudio = now;
+          setFrequency(Number(e.target.value), play);
+        });
+
+        stepBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            setFrequency(currentFreq + Number(btn.dataset.delta), true);
+          });
+        });
+
+        lockBtn.addEventListener('click', () => {
+          if (locked || state.isBusy) return;
+          SoundFX.init();
+          if (currentFreq === cfg.target) {
+            applyLockedAppearance();
+            completeInteractiveStage(stage);
+          } else {
+            SoundFX.playError();
+            triggerGlitch('light');
+            errEl.textContent = '[ERR] SIGNAL UNSTABLE';
+          }
+        });
+      }
+
+      dom.chatContainer.appendChild(card);
+      if (preLocked) {
+        applyLockedAppearance();
+      } else {
+        setFrequency(currentFreq, false);
+        scrollToBottom();
+      }
+      drawScope();
+      return card;
+    }
+
+    /* ==========================================================================
+       Stage 7：3行ライブステータスモニターカード（Lock 01 -> 02 -> 03）
+       ========================================================================== */
+    function mountLockMonitorCard() {
+      const card = document.createElement('div');
+      card.className = 'w-full rounded-2xl bg-black/90 border border-red-500/70 p-3.5 shadow-[0_0_24px_rgba(220,38,38,0.3)] animate-msg font-mono-tech';
+
+      card.innerHTML = `
+        <div class="space-y-2 text-xs">
+          <!-- LOCK 01 -->
+          <div id="mon-row-1" class="flex items-center justify-between px-3 py-2 rounded-xl bg-red-950/50 border border-red-500/45 transition-all duration-300">
+            <span class="font-bold text-slate-200">LOCK 01</span>
+            <span id="mon-status-1" class="font-bold text-red-300">[ 待機中 ]</span>
+          </div>
+
+          <!-- LOCK 02（5タップ分の匿名ドットバッファのみ表示・数字や逆順表記は一切なし） -->
+          <div id="mon-row-2" class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 transition-all duration-300">
+            <div class="flex items-center gap-2.5">
+              <span class="font-bold text-slate-300">LOCK 02</span>
+              <span id="mon-buf-2" class="hidden text-xs tracking-widest text-amber-300">○○○○○</span>
+            </div>
+            <span id="mon-status-2" class="font-bold text-slate-500">[ 待機中 ]</span>
+          </div>
+
+          <!-- LOCK 03 -->
+          <div id="mon-row-3" class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 transition-all duration-300">
+            <span class="font-bold text-slate-300">LOCK 03</span>
+            <span id="mon-status-3" class="font-bold text-slate-500">[ 待機中 ]</span>
+          </div>
+        </div>
+      `;
+
+      dom.chatContainer.appendChild(card);
+      state.lockMonitorRefs = {
+        row1: card.querySelector('#mon-row-1'),
+        st1: card.querySelector('#mon-status-1'),
+        row2: card.querySelector('#mon-row-2'),
+        buf2: card.querySelector('#mon-buf-2'),
+        st2: card.querySelector('#mon-status-2'),
+        row3: card.querySelector('#mon-row-3'),
+        st3: card.querySelector('#mon-status-3')
+      };
+      scrollToBottom();
+    }
+
+    function renderLock02Buffer() {
+      if (!state.lockMonitorRefs) return;
+      const filled = state.dotBuffer.length;
+      state.lockMonitorRefs.buf2.textContent = '●'.repeat(filled) + '○'.repeat(Math.max(0, 5 - filled));
+    }
+
+    /* ==========================================================================
+       Stage 7（プラン3）外部UIハッキング：Lock 01 / Lock 02 / Lock 03 ロジック
+       ========================================================================== */
+
+    // LOCK 01：ヘッダー機体名称 M.U.S.I.C. の文字タップトグル
+    function handleMachineCharTap(charKey) {
+      if (state.stageIndex !== 6 || state.lockPhase !== 1 || state.isBusy || state.cleared) return;
+      SoundFX.init();
+      SoundFX.playClick();
+
+      state.machineLit[charKey] = !state.machineLit[charKey];
+      updateMachineNameVisuals();
+
+      // 解除条件：SとCのみ消灯、M・U・Iは点灯
+      const unlocked =
+        !state.machineLit.S &&
+        !state.machineLit.C &&
+        state.machineLit.M &&
+        state.machineLit.U &&
+        state.machineLit.I;
+
+      if (unlocked) {
+        state.lockPhase = 2;
+        SoundFX.playLockUnlock();
+
+        if (state.lockMonitorRefs) {
+          const { row1, st1, row2, buf2, st2 } = state.lockMonitorRefs;
+          row1.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-950/65 border border-emerald-400/70 transition-all duration-300';
+          st1.textContent = '[ 解除完了 ]';
+          st1.className = 'font-bold text-emerald-300';
+
+          row2.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-red-950/50 border border-red-500/45 transition-all duration-300';
+          st2.textContent = '[ 待機中 ]';
+          st2.className = 'font-bold text-red-300';
+          buf2.classList.remove('hidden');
+          renderLock02Buffer();
+        }
+      }
+    }
+
+    // LOCK 02：ヘッダー7つの進捗灯タップ（左から1〜7）
+    async function handleProgressDotTap(dotNum, btnEl) {
+      if (state.stageIndex !== 6 || state.lockPhase !== 2 || state.dotBusy || state.isBusy || state.cleared) return;
+      SoundFX.init();
+      SoundFX.playDotTap(dotNum);
+
+      // 短い白フラッシュフィードバック
+      const core = btnEl.querySelector('.dot-core');
+      core.classList.remove('dot-flash');
+      void core.offsetWidth;
+      core.classList.add('dot-flash');
+
+      state.dotBuffer.push(dotNum);
+      renderLock02Buffer();
+
+      if (state.dotBuffer.length < 5) return;
+
+      // 5タップ到達 → 内部で逆順にして [4, 3, 6, 2, 3] と照合（正当入力は [3, 2, 6, 3, 4]）
+      state.dotBusy = true;
+      const reversedInput = [...state.dotBuffer].reverse();
+      const target = [4, 3, 6, 2, 3];
+      const matched = reversedInput.every((v, i) => v === target[i]);
+
+      if (matched) {
+        await sleep(160);
+        state.lockPhase = 3;
+        state.dotBusy = false;
+        SoundFX.playLockUnlock();
+        updateVisualState(); // 7つの進捗灯をエメラルド脈動へ
+
+        if (state.lockMonitorRefs) {
+          const { row2, buf2, st2, row3, st3 } = state.lockMonitorRefs;
+          row2.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-950/65 border border-emerald-400/70 transition-all duration-300';
+          buf2.className = 'text-xs tracking-widest text-emerald-300';
+          st2.textContent = '[ 解除完了 ]';
+          st2.className = 'font-bold text-emerald-300';
+
+          row3.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-red-950/50 border border-red-500/45 transition-all duration-300';
+          st3.textContent = '[ 待機中 ]';
+          st3.className = 'font-bold text-red-300';
+        }
+      } else {
+        // 不一致：エラー音＋[ERR] MISMATCHを一瞬表示してバッファクリア（逆順への言及は一切しない）
+        SoundFX.playError();
+        if (state.lockMonitorRefs) {
+          state.lockMonitorRefs.st2.textContent = '[ERR] MISMATCH';
+          state.lockMonitorRefs.st2.className = 'font-bold text-red-400';
+        }
+        await sleep(650);
+        state.dotBuffer = [];
+        renderLock02Buffer();
+        if (state.lockMonitorRefs && state.lockPhase === 2) {
+          state.lockMonitorRefs.st2.textContent = '[ 待機中 ]';
+          state.lockMonitorRefs.st2.className = 'font-bold text-red-300';
+        }
+        state.dotBusy = false;
+      }
+    }
+
+    // LOCK 03：送信ボタンの3.0秒長押し（秒数表示は出さず、リングと振動と上昇ハミングのみ）
+    function beginSendButtonHold(e) {
+      if (state.stageIndex !== 6 || state.cleared || state.isBusy) return;
+
+      SoundFX.init();
+
+      // Lock 01 / Lock 02 の段階では単なる送信拒否
+      if (state.lockPhase < 3) {
+        SoundFX.playError();
+        flashRejectToast();
+        return;
+      }
+
+      if (state.lockPhase !== 3 || state.holdActive) return;
+
+      e.preventDefault();
+      state.holdActive = true;
+      state.holdStartTime = performance.now();
+      state.holdPointerId = e.pointerId;
+      try { dom.sendBtn.setPointerCapture(e.pointerId); } catch (_) {}
+
+      dom.holdRingSvg.classList.remove('opacity-0');
+      dom.holdRingSvg.classList.add('opacity-100');
+      SoundFX.startChargeHum();
+
+      const TARGET_MS = 3000;
+      const PERIMETER = 200;
+
+      function tickHold(now) {
+        if (!state.holdActive) return;
+        const elapsed = now - state.holdStartTime;
+        const ratio = Math.min(1, elapsed / TARGET_MS);
+
+        // チャージリング進行（数値は一切表示しない）
+        dom.holdRingProgress.style.strokeDashoffset = String(PERIMETER * (1 - ratio));
+
+        // 徐々に強くなる端末微振動
+        const intensity = ratio * 4.2;
+        const dx = (Math.random() - 0.5) * 2 * intensity;
+        const dy = (Math.random() - 0.5) * 2 * intensity;
+        dom.appShell.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+
+        if (elapsed >= TARGET_MS) {
+          finishLock03Shutdown();
+          return;
+        }
+        state.holdRafId = requestAnimationFrame(tickHold);
+      }
+
+      state.holdRafId = requestAnimationFrame(tickHold);
+    }
+
+    function cancelSendButtonHold() {
+      if (!state.holdActive) return;
+      state.holdActive = false;
+      if (state.holdRafId) {
+        cancelAnimationFrame(state.holdRafId);
+        state.holdRafId = null;
+      }
+      if (state.holdPointerId !== null) {
+        try { dom.sendBtn.releasePointerCapture(state.holdPointerId); } catch (_) {}
+        state.holdPointerId = null;
+      }
+      SoundFX.stopChargeHum();
+      dom.appShell.style.transform = '';
+      dom.holdRingSvg.classList.remove('opacity-100');
+      dom.holdRingSvg.classList.add('opacity-0');
+      dom.holdRingProgress.style.strokeDashoffset = '200';
+    }
+
+    async function finishLock03Shutdown() {
+      state.holdActive = false;
+      if (state.holdRafId) {
+        cancelAnimationFrame(state.holdRafId);
+        state.holdRafId = null;
+      }
+      state.lockPhase = 4;
+      state.isBusy = true;
+      dom.appShell.style.transform = '';
+      dom.holdRingSvg.classList.remove('opacity-100');
+      dom.holdRingSvg.classList.add('opacity-0');
+
+      stopTimer();
+
+      if (state.lockMonitorRefs) {
+        state.lockMonitorRefs.row3.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-950/65 border border-emerald-400/70 transition-all duration-300';
+        state.lockMonitorRefs.st3.textContent = '[ 強制停止 ]';
+        state.lockMonitorRefs.st3.className = 'font-bold text-emerald-300';
+      }
+
+      // CRT電源断フラッシュ＆降下シンセ音
+      SoundFX.playPowerDown();
+      dom.crtShutdownOverlay.classList.remove('hidden');
+      dom.crtBeam.classList.remove('crt-beam-anim');
+      void dom.crtBeam.offsetWidth;
+      dom.crtBeam.classList.add('crt-beam-anim');
+
+      // 0.7s収縮 + 0.8s暗闇静寂
+      await sleep(1500);
+
+      state.cleared = true;
+      state.isBusy = false;
+      updateVisualState();
+
+      dom.resultElapsed.textContent = formatTime(state.elapsedSeconds);
+      dom.resultRemaining.textContent = formatTime(state.remainingSeconds);
+      dom.crtShutdownOverlay.classList.add('hidden');
+      dom.trueClearOverlay.classList.remove('hidden');
+      SoundFX.playSuccess();
+    }
+
+    /* ==========================================================================
+       45:00 カウントダウンタイマー
+       ========================================================================== */
+    function startTimer() {
+      stopTimer();
+      state.remainingSeconds = GAME_DATA.timeLimitSeconds;
+      state.elapsedSeconds = 0;
+      updateTimerUI();
+
+      state.timerId = setInterval(() => {
+        state.elapsedSeconds += 1;
+        if (state.remainingSeconds > 0) state.remainingSeconds -= 1;
+        updateTimerUI();
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      dom.timerDisplay.textContent = formatTime(state.remainingSeconds);
+      if (state.remainingSeconds <= 300) {
+        dom.timerWrap.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-red-950/80 border border-red-500/60 font-mono-tech text-xs font-bold text-red-400 tabular-nums animate-pulse';
+      } else {
+        dom.timerWrap.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900/75 border border-white/10 font-mono-tech text-xs font-bold text-slate-200 tabular-nums';
+      }
+    }
+
+    function stopTimer() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    /* ==========================================================================
+       ゲーム開始・進行・偽クリア→崩壊→Stage 7突入
+       ========================================================================== */
+    async function startGame() {
+      SoundFX.init();
+      SoundFX.playSend();
+
+      resetInternalState();
+      dom.openingOverlay.classList.add('hidden');
+      state.started = true;
+      updateVisualState();
+      startTimer();
+
+      state.isBusy = true;
+      await presentCurrentStage();
+      state.isBusy = false;
+      dom.chatInput.focus();
+    }
+
+    async function presentCurrentStage() {
+      const stage = GAME_DATA.stages[state.stageIndex];
+      updateVisualState();
+
+      await aiSay(stage.prompt, 480, {
+        critical: stage.theme === 'theme-danger' || stage.theme === 'theme-critical'
+      });
+
+      if (stage.type === 'stroke') {
+        await sleep(180);
+        mountStage2StrokeWidget(stage, false);
+      } else if (stage.type === 'tuner') {
+        await sleep(180);
+        mountStage5TunerWidget(stage, false);
+      } else if (stage.type === 'ui_hack') {
+        await sleep(180);
+        mountLockMonitorCard();
+      }
+    }
+
+    async function completeInteractiveStage(stage) {
+      state.isBusy = true;
+      SoundFX.playSuccess();
+      await sleep(220);
+
+      if (stage.clearGlitch) triggerGlitch(stage.clearGlitch);
+      await aiSay(stage.clearMsg, 420, { critical: stage.id >= 5 });
+
+      state.stageIndex += 1;
+      await sleep(260);
+      await presentCurrentStage();
+      state.isBusy = false;
+      if (state.stageIndex < 6) dom.chatInput.focus();
+    }
+
+    async function triggerFakeClearThenStage7() {
+      state.isBusy = true;
+      dom.chatInput.blur();
+
+      // 1. 緑色の偽クリア画面を2.8秒間表示
+      dom.crackSvg.classList.add('hidden');
+      dom.fakeClearContent.classList.remove('glitch-heavy');
+      dom.fakeClearOverlay.classList.remove('hidden');
+      SoundFX.playFakeChime();
+
+      await sleep(2800);
+
+      // 2. ひび割れ＋赤フラッシュ＋激震＋クラッシュ音
+      dom.crackSvg.classList.remove('hidden');
+      dom.fakeClearContent.classList.add('glitch-heavy');
+      triggerRedFlash();
+      dom.appShell.classList.add('glitch-heavy');
+      SoundFX.playCrash();
+
+      await sleep(760);
+
+      // 3. Stage 7（UIハッキング・深紅ロックダウン）へ突入
+      dom.fakeClearOverlay.classList.add('hidden');
+      dom.appShell.classList.remove('glitch-heavy');
+
+      state.stageIndex = 6;
+      state.lockPhase = 1;
+      state.machineLit = { M: true, U: true, S: true, I: true, C: true };
+      state.dotBuffer = [];
+      updateMachineNameVisuals();
+      updateVisualState();
+
+      // チャット入力欄ロック（送信ボタンはLock 03用に残す）
+      dom.chatInput.value = 'CHAT_INPUT_LOCKED';
+      dom.chatInput.disabled = true;
+
+      await presentCurrentStage();
+      state.isBusy = false;
+    }
+
+    /* ==========================================================================
+       テスト用「🧪大謎へ」スキップ（Stage 1〜6完了履歴を積んで偽クリア→崩壊→Stage 7）
+       ========================================================================== */
+    async function skipToStage7() {
+      if (state.isBusy) return;
+      SoundFX.init();
+      SoundFX.playSend();
+
+      resetInternalState();
+      dom.openingOverlay.classList.add('hidden');
+      state.started = true;
+      state.stageIndex = 5;
+      updateVisualState();
+      startTimer();
+      state.isBusy = true;
+
+      // Stage 1
+      const s1 = GAME_DATA.stages[0];
+      appendAIMessage(s1.prompt, { silent: true, noScroll: true });
+      appendUserMessage('T', { noScroll: true });
+      appendAIMessage(s1.clearMsg, { silent: true, noScroll: true });
+
+      // Stage 2（破損3マスが確認できるよう完了済み盤面を配置）
+      const s2 = GAME_DATA.stages[1];
+      appendAIMessage(s2.prompt, { silent: true, noScroll: true });
+      mountStage2StrokeWidget(s2, true);
+      appendAIMessage(s2.clearMsg, { silent: true, noScroll: true });
+
+      // Stage 3
+      const s3 = GAME_DATA.stages[2];
+      appendAIMessage(s3.prompt, { silent: true, noScroll: true });
+      appendUserMessage('ダジハクス', { noScroll: true });
+      appendAIMessage(s3.clearMsg, { silent: true, noScroll: true });
+
+      // Stage 4
+      const s4 = GAME_DATA.stages[3];
+      appendAIMessage(s4.prompt, { silent: true, noScroll: true });
+      appendUserMessage('BEACH', { noScroll: true });
+      appendAIMessage(s4.clearMsg, { silent: true, noScroll: true });
+
+      // Stage 5（674 MHzロック済みチューナー）
+      const s5 = GAME_DATA.stages[4];
+      appendAIMessage(s5.prompt, { silent: true, noScroll: true });
+      mountStage5TunerWidget(s5, true);
+      appendAIMessage(s5.clearMsg, { silent: true, noScroll: true });
+
+      // Stage 6
+      const s6 = GAME_DATA.stages[5];
+      appendAIMessage(s6.prompt, { critical: true, silent: true, noScroll: true });
+      appendUserMessage('NEPO', { noScroll: true });
+      appendAIMessage('[AUTH] "OPEN" -> ACCEPTED', { critical: true, silent: true, noScroll: true });
+
+      scrollToBottom();
+      await sleep(220);
+
+      await triggerFakeClearThenStage7();
+    }
+
+    /* ==========================================================================
+       チャット入力ハンドリング
+       ========================================================================== */
+    async function handleChatSubmit(rawText) {
+      if (state.stageIndex === 6) {
+        // Stage 7でフォーム送信が走った場合は拒否のみ
+        if (state.lockPhase < 3) {
+          SoundFX.init();
+          SoundFX.playError();
+          flashRejectToast();
+        }
+        return;
+      }
+
+      const trimmed = rawText.trim();
+      if (!trimmed || state.isBusy || state.cleared) return;
+
+      SoundFX.init();
+      SoundFX.playSend();
+      appendUserMessage(trimmed);
+
+      state.isBusy = true;
+      const stage = GAME_DATA.stages[state.stageIndex];
+
+      // Stage 6：説明なしの逆順チェック
+      if (stage.type === 'reverse_auth') {
+        const reversedRaw = reverseString(trimmed);
+        const reversedNorm = normalizeAnswer(reversedRaw);
+        if (reversedNorm === stage.targetReversed) {
+          SoundFX.playSuccess();
+          await aiSay('[AUTH] "OPEN" -> ACCEPTED', 420, { critical: true });
+          await sleep(260);
+          await triggerFakeClearThenStage7();
+          return;
+        }
+        SoundFX.playError();
+        await aiSay(`[ERR] UNKNOWN COMMAND: "${reversedRaw}"`, 380, { critical: true });
+        state.isBusy = false;
+        dom.chatInput.focus();
+        return;
+      }
+
+      // Stage 2 / Stage 5（インタラクティブ操作ステージ）
+      if (stage.type === 'stroke' || stage.type === 'tuner') {
+        SoundFX.playError();
+        await aiSay('[ERR] 認証失敗', 320, { critical: stage.id >= 5 });
+        state.isBusy = false;
+        return;
+      }
+
+      // 通常テキストステージ（Stage 1, 3, 4）
+      const norm = normalizeAnswer(trimmed);
+      if (stage.answers.includes(norm)) {
+        SoundFX.playSuccess();
+        if (stage.clearGlitch) {
+          await sleep(160);
+          triggerGlitch(stage.clearGlitch);
+        }
+        await aiSay(stage.clearMsg, 400, { critical: stage.id >= 4 });
+        state.stageIndex += 1;
+        await sleep(240);
+        await presentCurrentStage();
+      } else {
+        SoundFX.playError();
+        await aiSay('[ERR] 認証失敗', 340, { critical: stage.id >= 4 });
+      }
+
+      state.isBusy = false;
+      if (state.stageIndex < 6) dom.chatInput.focus();
+    }
+
+    function resetInternalState() {
+      stopTimer();
+      hideTyping();
+      cancelSendButtonHold();
+      if (state.tunerAnimFrameId) {
+        cancelAnimationFrame(state.tunerAnimFrameId);
+        state.tunerAnimFrameId = null;
+      }
+
+      state.started = false;
+      state.cleared = false;
+      state.stageIndex = 0;
+      state.remainingSeconds = GAME_DATA.timeLimitSeconds;
+      state.elapsedSeconds = 0;
+      state.isBusy = false;
+      state.lockPhase = 0;
+      state.machineLit = { M: true, U: true, S: true, I: true, C: true };
+      state.dotBuffer = [];
+      state.dotBusy = false;
+      state.lockMonitorRefs = null;
+
+      updateTimerUI();
+      updateMachineNameVisuals();
+      dom.chatContainer.innerHTML = '';
+      dom.chatInput.value = '';
+      dom.chatInput.disabled = false;
+      dom.rejectToast.classList.add('hidden');
+      dom.fakeClearOverlay.classList.add('hidden');
+      dom.crtShutdownOverlay.classList.add('hidden');
+      dom.trueClearOverlay.classList.add('hidden');
+      dom.resetModal.classList.add('hidden');
+    }
+
+    function resetToOpening() {
+      resetInternalState();
+      dom.openingOverlay.classList.remove('hidden');
+      updateVisualState();
+    }
+
+    /* ==========================================================================
+       イベント登録（マウス＆タッチ両対応）
+       ========================================================================== */
+    window.onload = function () {
+      dom.startBtn.addEventListener('click', startGame);
+      dom.openingSkipBtn.addEventListener('click', skipToStage7);
+      dom.headerSkipBtn.addEventListener('click', skipToStage7);
+
+      // チャットフォーム送信
+      dom.chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (state.stageIndex === 6) return;
+        const val = dom.chatInput.value;
+        if (!val.trim() || state.isBusy) return;
+        dom.chatInput.value = '';
+        handleChatSubmit(val);
+      });
+
+      dom.chatInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) {
+          e.preventDefault();
+        }
+      });
+
+      // Lock 01：ヘッダー機体名称 M.U.S.I.C. の各文字クリック
+      dom.machineChars.forEach(span => {
+        span.addEventListener('click', () => handleMachineCharTap(span.dataset.char));
+      });
+
+      // Lock 02：ヘッダー7つの進捗灯クリック
+      dom.progressDotBtns.forEach(btn => {
+        btn.addEventListener('click', () => handleProgressDotTap(Number(btn.dataset.dot), btn));
+      });
+
+      // Lock 03：送信ボタンの長押し（Pointer Events + コンテキストメニュー無効化）
+      dom.sendBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+      dom.sendBtn.addEventListener('pointerdown', beginSendButtonHold);
+      dom.sendBtn.addEventListener('pointerup', cancelSendButtonHold);
+      dom.sendBtn.addEventListener('pointercancel', cancelSendButtonHold);
+
+      // サウンド切替
+      dom.soundBtn.addEventListener('click', () => {
+        SoundFX.init();
+        SoundFX.enabled = !SoundFX.enabled;
+        dom.iconSoundOn.classList.toggle('hidden', !SoundFX.enabled);
+        dom.iconSoundOff.classList.toggle('hidden', SoundFX.enabled);
+        if (SoundFX.enabled) SoundFX.playClick();
+      });
+
+      // リセットモーダル
+      dom.resetBtn.addEventListener('click', () => {
+        if (!state.started) return;
+        dom.resetModal.classList.remove('hidden');
+      });
+      dom.cancelResetBtn.addEventListener('click', () => dom.resetModal.classList.add('hidden'));
+      dom.confirmResetBtn.addEventListener('click', resetToOpening);
+
+      // TRUE CLEARからのリプレイ
+      dom.replayBtn.addEventListener('click', resetToOpening);
+
+      updateVisualState();
+    };
+  </script>
+</body>
+</html>
